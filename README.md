@@ -1,12 +1,20 @@
 # PayFlow Guard
 
-**Get every invoice paid, and never pay a fraudster.** PayFlow Guard is the cash-control layer for small
-service businesses (agencies, dev studios, B2B contractors with 5–50 people): it takes an invoice all the
-way to money in the bank — payment links, reminder cadences whose tone escalates with lateness,
-explainable late-payment prediction — and puts a second pair of eyes on every risky outgoing payment
-(bank-detail change verification, four-eyes approval, Telegram alerts). An AI assistant answers questions
-about the company's own contracts and policies — in the app and in Telegram, in Russian or English, always
-with citations and never inventing policy.
+**Invoice follow-up and a verification step for risky outgoing payments.** PayFlow Guard is the cash-control
+layer for small service businesses (agencies, dev studios, B2B contractors with 5–50 people): it takes an
+invoice all the way to money in the bank — payment links, reminder cadences whose tone escalates with
+lateness, explainable rule-based late-payment risk scoring (fixed weights, no trained model) — and puts a
+second pair of eyes on every risky outgoing payment (bank-detail change verification, four-eyes approval,
+Telegram alerts). An AI assistant answers questions about the company's own contracts and policies — in the
+app and in Telegram, in Russian or English; document-based answers carry citations to their sources, and
+below a configurable confidence threshold (`RAG_MIN_CONFIDENCE`) the assistant refuses instead of answering
+unless a data tool supplied the answer.
+
+This repository is a demo of the product: it runs without third-party keys on seeded demo data and fake/mock
+drivers — `BILLING_DRIVER=fake` in `apps/web/.env.example`; `AI_PROVIDER=mock`, `EMBEDDINGS_PROVIDER=hash`
+and `TELEGRAM_MODE=disabled` with an empty `TELEGRAM_BOT_TOKEN` in `apps/worker/.env.example`. The real
+payment (Stripe, YooKassa), Telegram and LLM drivers are enabled by configuration, see
+[Environment variables](#environment-variables).
 
 Product scope and roadmap: [`docs/PLAN.md`](docs/PLAN.md). Shared platform rules: [`PLATFORM.md`](PLATFORM.md).
 Seams between the parts of the foundation: [`docs/FOUNDATION_CONTRACT.md`](docs/FOUNDATION_CONTRACT.md).
@@ -29,6 +37,7 @@ Seams between the parts of the foundation: [`docs/FOUNDATION_CONTRACT.md`](docs/
 - [Troubleshooting on Windows](#troubleshooting-on-windows)
 - [Project structure](#project-structure)
 - [Cloning the platform into another product](#cloning-the-platform-into-another-product)
+- [Licence](#licence)
 
 ## Architecture
 
@@ -159,7 +168,7 @@ Existing valid values are **never rotated**; placeholders such as `…change-me`
 | Variable | Default | Meaning |
 |---|---|---|
 | `BILLING_DRIVER` (web) | `fake` | `market`, `stripe` or `yookassa` for real billing, see [Billing and payments](#billing-and-payments) |
-| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_MODE` (worker) | empty, `polling` | without a token the bot runs offline (calls captured, `/dev/telegram/update` works) |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_MODE` (worker) | empty, `polling` (`disabled` in the dev `.env.example`) | without a token the bot runs offline (calls captured, `/dev/telegram/update` works) |
 | `DEV_ROUTES` (worker) | `1` in dev | enables `/dev/telegram/*`; ignored in production |
 | `WORKER_ROLES` (worker) | `all` | `all` in development/E2E (one process, RAG API on 8101); production runs `jobs,bot,ingress` and a separate `rag` container |
 | `AI_URL` (web, worker) | `http://127.0.0.1:8101` | RAG API base URL (`http://rag:8102` in production) |
@@ -243,7 +252,7 @@ only, which drives the real hosted Checkout in test mode.
 
 ### End-to-end suite (`e2e/`)
 
-- **Projects:** `chromium-{en,ru}-{light,dark}` plus `chromium-mobile-ru-dark`. Journeys tagged `@flow`
+- **Projects:** `chromium-{en,ru}-{light,dark}` plus `chromium-mobile-{ru-dark,en-light}`. Journeys tagged `@flow`
   (register → onboarding → dashboard, invite → accept, knowledge upload → indexed → assistant answer with a
   citation, Telegram linking through the worker dev route, fake checkout → active subscription, AI admin
   key + connection test, audit log) run in `en-light` and `ru-dark`; `@visual` specs (landing, preferences,
@@ -374,17 +383,31 @@ database, ports), the `${VAR:-default}` defaults in `docker-compose.yml`, the se
 `PRODUCT_*` and `src/rag/prompts/domain.*.md` in the worker, brand tokens and logo in web).
 The scripts, e2e suite and Dockerfiles are product-neutral.
 
+## Licence
+
+PayFlow Guard is released under the MIT License, see [`LICENSE`](LICENSE). The visual-effect components in
+`apps/web/resources/js/components/fx/` are partly adapted from Inspira UI (MIT) and keep their own notice in
+[`LICENSE-inspira-ui.txt`](apps/web/resources/js/components/fx/LICENSE-inspira-ui.txt).
+
 ---
 
 ## Русский
 
-**Доводим каждый счёт до оплаты и не даём отправить деньги мошеннику.** PayFlow Guard — слой контроля
-денежного потока для небольших сервисных компаний (агентства, студии разработки, B2B-подрядчики на 5–50
-человек): ведёт счёт до поступления денег (ссылки на оплату, напоминания, тон которых растёт вместе с
-просрочкой, объяснимый прогноз задержки оплаты) и ставит «вторые глаза» на каждый рискованный исходящий
-платёж (проверка смены реквизитов, согласование в четыре глаза, уведомления в Telegram). AI-ассистент
-отвечает на вопросы по договорам и политикам компании — в приложении и в Telegram, на русском или
-английском, всегда со ссылками на источники и никогда не выдумывая правила.
+**Сопровождение счетов до оплаты и дополнительная проверка рискованных исходящих платежей.** PayFlow Guard —
+слой контроля денежного потока для небольших сервисных компаний (агентства, студии разработки,
+B2B-подрядчики на 5–50 человек): ведёт счёт до поступления денег (ссылки на оплату, напоминания, тон
+которых растёт вместе с просрочкой, объяснимая оценка риска задержки оплаты по фиксированным правилам — с
+постоянными весами, без обучаемой модели) и ставит «вторые глаза» на каждый рискованный исходящий платёж
+(проверка смены реквизитов, согласование в четыре глаза, уведомления в Telegram). AI-ассистент отвечает на
+вопросы по договорам и политикам компании — в приложении и в Telegram, на русском или английском; к ответам
+по документам прикладываются ссылки на источники, а при уверенности ниже настраиваемого порога
+(`RAG_MIN_CONFIDENCE`) ассистент отказывается отвечать, если ответ не получен из данных инструмента.
+
+Этот репозиторий — демо-версия продукта: она запускается без сторонних ключей на демо-данных из сидеров и
+фейковых/mock-драйверах — `BILLING_DRIVER=fake` в `apps/web/.env.example`; `AI_PROVIDER=mock`,
+`EMBEDDINGS_PROVIDER=hash` и `TELEGRAM_MODE=disabled` с пустым `TELEGRAM_BOT_TOKEN` в
+`apps/worker/.env.example`. Настоящие драйверы платежей (Stripe, ЮKassa), Telegram и LLM включаются
+конфигурацией, см. [«Переменные окружения»](#переменные-окружения).
 
 Продукт и план: [`docs/PLAN.md`](docs/PLAN.md). Общие правила платформы: [`PLATFORM.md`](PLATFORM.md).
 
@@ -451,7 +474,7 @@ Bash тоже работает: `bash scripts/setup.sh`). Скрипт идем�
 API-ключей провайдеров в worker), `QUEUE_DASHBOARD_PASSWORD` и `TELEGRAM_WEBHOOK_SECRET` (worker)
 генерируются один раз. Уже заданные корректные значения **никогда не перегенерируются**, заглушки вида
 `…change-me` заменяются. Основные переключатели: `BILLING_DRIVER=fake|market|stripe|yookassa`, `TELEGRAM_BOT_TOKEN` (без
-токена бот работает офлайн), `AI_PROVIDER=mock|anthropic|openai|…`, `EMBEDDINGS_PROVIDER=local|openai-compatible|hash`,
+токена бот работает офлайн) и `TELEGRAM_MODE` (по умолчанию `polling`, в dev-шаблоне `.env.example` — `disabled`), `AI_PROVIDER=mock|anthropic|openai|…`, `EMBEDDINGS_PROVIDER=local|openai-compatible|hash`,
 `RAG_MIN_CONFIDENCE` (ниже порога ассистент честно отказывается отвечать), `WORKER_ROLES` (`all` в разработке;
 в продакшене отдельные контейнеры `jobs,bot,ingress` и `rag`), `AI_URL` (адрес RAG API, по умолчанию `http://127.0.0.1:8101`).
 
@@ -475,7 +498,7 @@ Stripe в тестовом режиме: ключи `sk_test_…` в `.env` web 
 `npm run test:web` (Pest на `payflow_test` + Vitest фронтенда), `npm run test:worker` (Vitest: очереди, бот и RAG API с hash-эмбеддингами
 и mock-LLM), `npm run test:scripts`, `npm run e2e` (Playwright + axe).
 
-E2E: проекты `chromium-{en,ru}-{light,dark}` и мобильный `chromium-mobile-ru-dark`. Сценарии `@flow`
+E2E: проекты `chromium-{en,ru}-{light,dark}` и мобильные `chromium-mobile-{ru-dark,en-light}`. Сценарии `@flow`
 (регистрация → онбординг → дашборд, приглашение → принятие, загрузка документа → индексация → ответ
 ассистента со ссылкой, привязка Telegram через dev-маршрут worker, фейковая оплата → активная подписка,
 админка AI: ключ показывается как `…last4`, проверка соединения, журнал аудита) идут в `en-light` и `ru-dark`;
@@ -549,3 +572,9 @@ E2E: проекты `chromium-{en,ru}-{light,dark}` и мобильный `chrom
 Чтобы клонировать платформу в другой продукт, достаточно поменять `scripts/project.env`, значения по умолчанию
 в `docker-compose.yml`, порты сервисов в CI и продуктовые настройки приложений (раздел
 [Cloning the platform](#cloning-the-platform-into-another-product)).
+
+### Лицензия
+
+PayFlow Guard распространяется по лицензии MIT, см. [`LICENSE`](LICENSE). Компоненты визуальных эффектов в
+`apps/web/resources/js/components/fx/` частично адаптированы из Inspira UI (MIT) и сохраняют собственное
+уведомление в [`LICENSE-inspira-ui.txt`](apps/web/resources/js/components/fx/LICENSE-inspira-ui.txt).
