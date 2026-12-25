@@ -1,6 +1,7 @@
 import {
   callbackButtons,
   clearTelegramOutbox,
+  demoPayout,
   expect,
   expectNoEmoji,
   messageTexts,
@@ -39,20 +40,20 @@ test.describe('PayFlow Telegram approvals', () => {
 
     const list = await telegram(page, DMITRY, { text: '/approvals' });
     const listText = messageTexts(list);
-    expect(listText).toContain('PO-2026-0089');
+    expect(listText).toContain(demoPayout(89));
     expect(emojiIn(listText)).toEqual([]);
     const buttons = callbackButtons(list);
     for (const button of buttons) expect(button.data).toMatch(ACTION_RE);
-    const approve = buttons.find((button) => /Согласовать/.test(button.text) && button.text.includes('PO-2026-0089'));
-    const reject = buttons.find((button) => /Отклонить/.test(button.text) && button.text.includes('PO-2026-0089'));
+    const approve = buttons.find((button) => /Согласовать/.test(button.text) && button.text.includes(demoPayout(89)));
+    const reject = buttons.find((button) => /Отклонить/.test(button.text) && button.text.includes(demoPayout(89)));
     expect(approve, `approve button in ${JSON.stringify(buttons)}`).toBeTruthy();
     expect(reject).toBeTruthy();
-    expect(buttons.some((button) => button.text.includes('PO-2026-0087')), 'on-hold payout has no approve button').toBeFalsy();
+    expect(buttons.some((button) => button.text.includes(demoPayout(87))), 'on-hold payout has no approve button').toBeFalsy();
     expect(listText).toMatch(/http:\/\/(?:localhost|127\.0\.0\.1):\d+\/payouts/);
 
     const confirmation = await telegram(page, DMITRY, { callback_data: approve!.data });
     const confirmationText = messageTexts(confirmation);
-    expect(confirmationText).toContain('PO-2026-0089');
+    expect(confirmationText).toContain(demoPayout(89));
     expect(confirmationText).toMatch(/7\s?200,00\s?\$/);
     expect(confirmationText).toContain('•••• 0047');
     const confirm = callbackButtons(confirmation).find((button) => /Подтвердить/.test(button.text));
@@ -69,7 +70,7 @@ test.describe('PayFlow Telegram approvals', () => {
 
     await pfLogin(page, PF.demoOwner);
     await app.setLocale(app.locale);
-    await openPayout(page, 'PO-2026-0089');
+    await openPayout(page, demoPayout(89));
     await expect(page.getByTestId('payout-status')).toHaveAttribute('data-status', 'approved');
     await expect(page.getByTestId('approvals')).toContainText('Telegram');
     await expectNoEmoji(page);
@@ -83,20 +84,20 @@ test.describe('PayFlow Telegram approvals', () => {
     await page.goto('/login');
     await telegram(page, DMITRY, { text: '/lang ru' });
     const list = await telegram(page, DMITRY, { text: '/approvals' });
-    const reject = callbackButtons(list).find((button) => /Отклонить/.test(button.text) && button.text.includes('PO-2026-0092'));
+    const reject = callbackButtons(list).find((button) => /Отклонить/.test(button.text) && button.text.includes(demoPayout(92)));
     expect(reject, `reject button in ${JSON.stringify(callbackButtons(list))}`).toBeTruthy();
 
     const prompt = await telegram(page, DMITRY, { callback_data: reject!.data });
     const forceReply = prompt.find((call) => (call.payload.reply_markup as { force_reply?: boolean } | undefined)?.force_reply === true);
     expect(forceReply, 'ForceReply prompt').toBeTruthy();
-    expect(String(forceReply!.payload.text)).toContain('PO-2026-0092');
+    expect(String(forceReply!.payload.text)).toContain(demoPayout(92));
 
     const outcome = messageTexts(await telegram(page, DMITRY, { text: 'wrong amount' }));
-    expect(outcome).toContain('PO-2026-0092');
+    expect(outcome).toContain(demoPayout(92));
 
     await pfLogin(page, PF.demoOwner);
     await app.setLocale(app.locale);
-    await openPayout(page, 'PO-2026-0092');
+    await openPayout(page, demoPayout(92));
     await expect(page.getByTestId('payout-status')).toHaveAttribute('data-status', 'rejected');
     await expect(page.getByTestId('approvals')).toContainText('wrong amount');
   });

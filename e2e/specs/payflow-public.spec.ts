@@ -1,4 +1,4 @@
-import { expect, expectCleanPage, PF, pfLogin, resetDemo, test } from '../support/payflow.ts';
+import { demoPayout, expect, expectCleanPage, PF, pfLogin, resetDemo, test } from '../support/payflow.ts';
 
 test.describe.configure({ mode: 'serial', timeout: 420_000 });
 
@@ -54,7 +54,7 @@ test.describe('PayFlow public pages and accessibility', () => {
     const invoice = await detail('/invoices?q=NS-2026-0118', '[data-test="invoice-row"][data-number="NS-2026-0118"] a');
     const publicUrl = await page.locator('a[href*="/i/"]').first().getAttribute('href');
     const client = await detail('/clients?q=Helios', '[data-test="client-row"] a');
-    const payout = await detail('/payouts?tab=all&q=PO-2026-0092', '[data-test="payout-row"][data-number="PO-2026-0092"]');
+    const payout = await detail(`/payouts?tab=all&q=${demoPayout(92)}`, `[data-test="payout-row"][data-number="${demoPayout(92)}"]`);
     const vendor = await detail('/vendors', 'a:has-text("PixelForge Studio")');
     const review = await page.getByTestId('vendor-pending-change').getByRole('link').first().getAttribute('href');
 

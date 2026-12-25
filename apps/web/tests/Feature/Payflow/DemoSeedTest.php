@@ -88,8 +88,9 @@ it('seeds Northstar Digital and the E2E workspaces with the contract facts', fun
         ->and(Workspace::query()->where('name', 'E2E Solo')->exists())->toBeTrue();
 
     app(CurrentWorkspace::class)->runAs($northstar, function () use ($northstar): void {
-        $year = CarbonImmutable::parse(WorkspaceClock::todayIn('Europe/Riga', CarbonImmutable::now()))->format('Y');
-        $payout = fn (int $seq): PayoutRequest => PayoutRequest::query()->where('number', 'PO-'.$year.'-'.str_pad((string) $seq, 4, '0', STR_PAD_LEFT))->sole();
+        $today = WorkspaceClock::todayIn('Europe/Riga', CarbonImmutable::now());
+        $year = fn (int $seq): string => $today->subDays([87 => 1, 91 => 2][$seq] ?? 0)->format('Y');
+        $payout = fn (int $seq): PayoutRequest => PayoutRequest::query()->where('number', 'PO-'.$year($seq).'-'.str_pad((string) $seq, 4, '0', STR_PAD_LEFT))->sole();
         $pixel = Vendor::query()->where('name', 'PixelForge Studio')->sole();
         $change = VendorBankAccount::query()->where('vendor_id', $pixel->id)->where('version', 2)->sole();
         $codes = array_map(fn (array $signal): string => $signal['code'], $change->risk_signals);

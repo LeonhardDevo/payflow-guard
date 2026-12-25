@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { appRequest } from '../support/http.ts';
-import { chooseOption, completeStepUp, expect, expectNoEmoji, PF, pfLogin, resetDemo, test } from '../support/payflow.ts';
+import { chooseOption, completeStepUp, demoPayout, expect, expectNoEmoji, PF, pfLogin, resetDemo, test } from '../support/payflow.ts';
 
 test.describe.configure({ mode: 'serial', timeout: 420_000 });
 
@@ -83,8 +83,8 @@ test.describe('PayFlow Payment Guard', () => {
     await expectNoEmoji(page);
     await app.axe('j4-pixelforge-review');
 
-    await page.goto('/payouts?tab=all&q=PO-2026-0087');
-    await page.locator('[data-test="payout-row"][data-number="PO-2026-0087"]').first().click();
+    await page.goto(`/payouts?tab=all&q=${demoPayout(87)}`);
+    await page.locator(`[data-test="payout-row"][data-number="${demoPayout(87)}"]`).first().click();
     await expect(page.getByTestId('payout-status')).toHaveAttribute('data-status', 'on_hold');
     await expect(page.getByTestId('payout-approve')).toHaveCount(0);
     await expect(page.getByTestId('payout-release')).toHaveCount(0);
@@ -207,8 +207,8 @@ test.describe('PayFlow Payment Guard', () => {
 
   test('J4 records of another workspace cannot be opened or decided by ID', { tag: '@flow' }, async ({ page, openSession }) => {
     await pfLogin(page, PF.demoOwner);
-    await page.goto('/payouts?tab=all&q=PO-2026-0092');
-    await page.locator('[data-test="payout-row"][data-number="PO-2026-0092"]').first().click();
+    await page.goto(`/payouts?tab=all&q=${demoPayout(92)}`);
+    await page.locator(`[data-test="payout-row"][data-number="${demoPayout(92)}"]`).first().click();
     await expect(page).toHaveURL(/\/payouts\/\d+$/);
     const payout = new URL(page.url()).pathname;
     await page.goto('/invoices?q=NS-2026-0118');

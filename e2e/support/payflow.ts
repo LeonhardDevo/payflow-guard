@@ -66,6 +66,12 @@ export function rigaDate(offsetDays: number, date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Riga', year: 'numeric', month: '2-digit', day: '2-digit' }).format(shifted);
 }
 
+const PAYOUT_CREATED: Partial<Record<number, number>> = { 87: -1 };
+
+export function demoPayout(seq: number, date = new Date()): string {
+  return `PO-${rigaDate(PAYOUT_CREATED[seq] ?? 0, date).slice(0, 4)}-${String(seq).padStart(4, '0')}`;
+}
+
 export interface TelegramSender {
   id: number;
   language: 'en' | 'ru';
